@@ -1,0 +1,52 @@
+services:
+
+  backend:
+    build: ./backend
+    container_name: calculator-backend
+    ports:
+      - "9000:9000"
+    networks:
+      - calculator-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  api:
+    build: ./api
+    container_name: calculator-api
+    ports:
+      - "8000:8000"
+    environment:
+      - BACKEND_URL=http://backend:9000
+    networks:
+      - calculator-network
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build: ./frontend
+    container_name: calculator-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - API_URL=http://api:8000
+    networks:
+      - calculator-network
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  calculator-network:
+    driver: bridge
